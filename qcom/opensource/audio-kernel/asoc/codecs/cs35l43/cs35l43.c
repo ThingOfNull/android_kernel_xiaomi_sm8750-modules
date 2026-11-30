@@ -66,7 +66,11 @@
 #define CS35L43_TX_FORMATS (SNDRV_PCM_FMTBIT_S16_LE | SNDRV_PCM_FMTBIT_S24_LE \
 				| SNDRV_PCM_FMTBIT_S32_LE)
 
+#if defined(CONFIG_TARGET_PRODUCT_HAOTIAN)
+#define TDM_MAX_SLOTS 4
+#else
 #define TDM_MAX_SLOTS 2
+#endif
 
 static const char * const cs35l43_supplies[] = {
 	"VA",
@@ -2673,8 +2677,22 @@ static int cs35l43_pcm_hw_params(struct snd_pcm_substream *substream,
 				asp_wl, asp_width, rate, params_channels(params));
 
 	if (substream->stream == SNDRV_PCM_STREAM_PLAYBACK) {
+		u32 tdm_max_slots = TDM_MAX_SLOTS;
 
-		cs35l43_component_set_sysclk(dai->component, 0, 0, TDM_MAX_SLOTS * params_rate(params) * asp_width, 0);
+		if (dai->component && dai->component->card &&
+		    dai->component->card->dev &&
+		    dai->component->card->dev->of_node) {
+			u32 dt_slots = 0;
+
+			if (!of_property_read_u32(
+				    dai->component->card->dev->of_node,
+				    "qcom,tdm-max-slots", &dt_slots) &&
+			    dt_slots > 0 && dt_slots <= 8)
+				tdm_max_slots = dt_slots;
+		}
+
+		cs35l43_component_set_sysclk(dai->component, 0, 0,
+				tdm_max_slots * params_rate(params) * asp_width, 0);
 
 		regmap_update_bits(cs35l43->regmap, CS35L43_ASP_CONTROL2,
 				CS35L43_ASP_RX_WIDTH_MASK, asp_width <<
@@ -3246,7 +3264,7 @@ static struct snd_soc_dai_driver cs35l43_dai[] = {
 		.playback = {
 			.stream_name = "AMP Playback",
 			.channels_min = 1,
-			.channels_max = 2,
+			.channels_max = 8,
 			.rates = SNDRV_PCM_RATE_KNOT,
 			.formats = CS35L43_RX_FORMATS,
 		},
@@ -3320,7 +3338,7 @@ static struct snd_soc_dai_driver dummy_dai = {
 	.playback = {
 	.stream_name = "AMP Playback",
 	.channels_min = 1,
-	.channels_max = 2,
+	.channels_max = 8,
 	.rates = SNDRV_PCM_RATE_KNOT,
 	.formats = CS35L43_RX_FORMATS,
 	},

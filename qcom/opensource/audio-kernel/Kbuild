@@ -7,5 +7,8 @@ endif
 ifeq ($(TARGET_PRODUCT), dada)
 	export INCS += -DCONFIG_TARGET_PRODUCT_DADA
 endif
+ifeq ($(TARGET_PRODUCT), haotian)
+	export INCS += -DCONFIG_TARGET_PRODUCT_HAOTIAN
+endif
 
 obj-y := dsp/ ipc/ soc/ asoc/ asoc/codecs/ asoc/codecs/lpass-cdc/ asoc/codecs/bolero/ asoc/codecs/wcd939x/ asoc/codecs/wsa884x/ asoc/codecs/wcd938x/ asoc/codecs/wsa883x/ asoc/codecs/wcd937x/ asoc/codecs/wcd9378/ asoc/codecs/qmp1000/ asoc/codecs/cs35l43/

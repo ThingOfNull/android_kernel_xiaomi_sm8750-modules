@@ -311,6 +311,7 @@ static int btfmcodec_delete_configs(struct btfmcodec_data *btfmcodec, uint8_t id
 		if (hwep_configs->stream_id == id) {
 			BTFMCODEC_INFO("deleting configs with id %d", id);
 			list_del(&hwep_configs->dai_list);
+			kfree(hwep_configs);
 			ret = 1;
 			break;
 		}
@@ -693,6 +694,9 @@ int btfmcodec_hwep_prepare(struct btfmcodec_data *btfmcodec, uint32_t sampling_r
 				     dai_drv->dai_ops->hwep_shutdown) {
 					dai_drv->dai_ops->hwep_shutdown((void *)hwep_info, id);
 				}
+			} else {
+				if (!seamless)
+					btfmcodec_set_current_state(state, BT_Connected);
 			}
 		} else if (ret == 0 && test_bit(BTADV_CONFIGURE_I2S, &hwep_info->flags)) {
 			BTFMCODEC_INFO("%s: configuring I2S", __func__);
